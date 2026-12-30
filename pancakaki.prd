@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versi | 0.7 (draf) |
+| Versi | 0.8 (draf) |
 | Tanggal | 28 Desember 2026 |
 | Platform | Aplikasi web, desktop dan ponsel |
 | Hosting | Frontend di GitHub Pages (`https://rikysunandi.github.io/pancakaki/`), backend di Supabase |
@@ -129,7 +129,7 @@ Prioritas: **P0** wajib untuk rilis, **P1** menyusul setelah rilis, **P2** arah 
 **F-05 Foto**
 - [ ] Menerima JPG, PNG, dan WebP hingga 10 MB; berkas lain ditolak dengan pesan yang menjelaskan penyebabnya.
 - [ ] Foto dapat dipotong, diganti, dan dihapus.
-- [ ] Foto diperkecil hingga sisi terpanjang 800 px sebelum disimpan, dan metadata lokasinya dibuang.
+- [ ] Foto dipotong persegi dan diperkecil hingga 800 px sebelum disimpan sebagai JPEG (maksimal 300 KB), dan metadata lokasinya dibuang. Satu pohon memuat paling banyak 1.000 foto.
 - [ ] Versi kecil 160 px dibuat di browser saat unggah dan dipakai pada bagan, daftar, dan hasil pencarian untuk menghemat kuota.
 
 **F-06 Status**
@@ -276,7 +276,6 @@ Hubungan disimpan terpisah dari data orang agar pernikahan lebih dari satu, anak
 | `PersonPrivate` | `personId`, `treeId`, `birth`, `phone`, `email`, `address`, `city`, `notes` |
 | `Union` | `id`, `treeId`, `partnerIds` (dua orang), `status`, `startDate`, `endDate` |
 | `ParentChild` | `id`, `treeId`, `parentId`, `childId`, `type` |
-| `Photo` | `id`, `treeId`, `storagePath`, `thumbnailPath`, `mimeType`, `width`, `height` |
 | `ChangeLog` | `id`, `treeId`, `actorId`, `entity`, `entityId`, `action`, `before`, `after`, `createdAt` |
 
 - `PersonPrivate` dipisahkan karena RLS membatasi baris, bukan kolom. Pembaca tidak memiliki akses ke tabel ini; versi tersamarnya diberikan oleh fungsi database yang memeriksa peran.
@@ -285,6 +284,7 @@ Hubungan disimpan terpisah dari data orang agar pernikahan lebih dari satu, anak
 - Setiap hubungan hanya boleh menghubungkan orang dari pohon yang sama.
 - Tanggal lahir dan wafat disimpan sebagai teks `YYYY`, `YYYY-MM`, atau `YYYY-MM-DD`, ditambah penanda perkiraan.
 - Anggota dan hubungan yang dihapus dipindahkan ke tabel tertutup `private.trash` selama 30 hari, bukan ditandai dengan `deletedAt`.
+- Berkas foto disimpan di bucket privat `foto` sebagai `<treeId>/<photoId>.jpg` dan `<treeId>/<photoId>-kecil.jpg`, sehingga tidak perlu tabel tersendiri. Berkas yang tidak terpakai dibuang saat pemilik atau editor membuka pohon.
 - `id` memakai UUID.
 - Saudara tidak disimpan; hubungan ini dihitung dari orang tua yang sama.
 - Berkas ekspor memuat `schemaVersion` agar cadangan lama dapat dimigrasikan. Akun, undangan, dan riwayat tidak ikut diekspor.
@@ -437,7 +437,7 @@ Aplikasi tidak memakai analitik, sehingga pengukuran dilakukan lewat uji coba da
 | 4. Rilis v1 | Perbaikan aksesibilitas, kinerja, dan hasil uji coba | Seluruh kriteria P0 dan bagian 11 terpenuhi, serta target uji sebelum rilis tercapai |
 | 5. Lanjutan | Fitur P1 | Diprioritaskan dari masukan pengguna |
 
-Tahap 1 dikerjakan dalam tiga bagian: (1) database, akses, pohon, dan menambah anggota (selesai 30 Desember 2026); (2) profil lengkap, data sensitif, hapus dan pulihkan, serta unduh cadangan; (3) foto.
+Tahap 1 dikerjakan dalam tiga bagian: (1) database, akses, pohon, dan menambah anggota (selesai 30 Desember 2026); (2) profil lengkap, data sensitif, hapus dan pulihkan, serta unduh cadangan (selesai 30 Desember 2026); (3) foto.
 
 Masking (F-23), pemulihan data terhapus (bagian dari F-09 dan F-21), dan unduh cadangan dimajukan ke tahap 1 agar data asli dapat diisi dengan aman. Riwayat perubahan tetap di tahap 2. Impor, pengingat cadangan, dan cadangan berisi foto tetap di tahap 3; sampai saat itu cadangan berupa satu berkas `.json`.
 

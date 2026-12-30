@@ -19,6 +19,7 @@ export interface Person {
   burialPlace?: string
   occupation?: string
   neverMarried?: boolean
+  photoId?: string
   isPlaceholder?: boolean
 }
 

@@ -52,7 +52,7 @@ export interface NewPerson {
 /** Galat yang pesannya aman dan berguna bagi pengguna. */
 export class UserError extends Error {}
 
-async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function call<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   if (!supabase) throw new UserError('Koneksi ke server belum diatur.')
   const { data, error } = await supabase.rpc(name, args)
   if (!error) return data as T

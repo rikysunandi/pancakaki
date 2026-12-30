@@ -155,6 +155,7 @@ Berkas SQL ada di folder `supabase/migrations` dan harus dijalankan berurutan, m
 |---|---|---|
 | 1 | `20261230000000_pohon_pertama.sql` | Pohon, anggota, dan hubungan |
 | 2 | `20261230010000_profil_dan_pemulihan.sql` | Profil lengkap, data pribadi, hapus dan pulihkan, cadangan |
+| 3 | `20261230020000_foto.sql` | Bucket foto privat dan aturan aksesnya |
 
 Untuk setiap berkas:
 

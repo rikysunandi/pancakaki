@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import { memo } from 'react'
 import type { Person } from '../domain/types'
+import { Avatar } from './Avatar'
 
 export type PersonNode = Node<
   {
@@ -22,8 +23,6 @@ export function lifeSpan(person: Person): string {
   return 'Lahir: belum diisi'
 }
 
-const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).join('')
-
 export const PersonCard = memo(function PersonCard({ data, selected }: NodeProps<PersonNode>) {
   const { person, hasChildren, collapsed, isCenter, onSelect, onToggle } = data
   const className = ['kartu', person.lifeStatus === 'wafat' && 'wafat', person.isPlaceholder && 'kosong', selected && 'terpilih', isCenter && 'pusat']
@@ -32,7 +31,7 @@ export const PersonCard = memo(function PersonCard({ data, selected }: NodeProps
     <div className={className}>
       <Handle type="target" position={Position.Top} isConnectable={false} />
       <button type="button" className="kartu-isi" aria-pressed={selected} onClick={() => onSelect(person.id)}>
-        <span className="inisial" aria-hidden="true">{person.isPlaceholder ? '?' : initials(person.fullName)}</span>
+        <Avatar person={person} />
         <span className="kartu-teks">
           <span className="nama">{person.fullName}</span>
           {!person.isPlaceholder && <span className="tahun">{lifeSpan(person)}</span>}

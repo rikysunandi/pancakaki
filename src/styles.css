@@ -104,6 +104,12 @@ main { position: relative; min-height: 0; }
 .profil ul { display: grid; gap: 8px; width: 100%; padding: 0; list-style: none; }
 .profil li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .profil .tautan { padding: 0; border: 0; background: none; color: var(--hijau); text-align: left; text-decoration: underline; }
+.profil .foto { width: 200px; max-width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--latar); }
+.profil .foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profil .tombol-foto { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog input[type='file'] { padding: 8px; }
+.dialog input[type='range'] { padding: 0; border: 0; accent-color: var(--hijau); }
+.dialog .potong { width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto; border-radius: 6px; background: var(--latar); cursor: grab; touch-action: none; }
 .profil .hubungan { display: flex; gap: 8px; }
 .profil .hubungan select { width: auto; }
 
@@ -158,6 +164,9 @@ footer svg { width: 36px; height: 4px; }
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   background: #cfe0d5; font-weight: 700;
 }
+.inisial { position: relative; overflow: hidden; }
+.inisial img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wafat .inisial img { filter: grayscale(1); }
 .kartu-teks { display: grid; min-width: 0; gap: 2px; }
 .nama {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;

@@ -7,14 +7,16 @@ import { lifeSpan } from '../chart/PersonCard'
 import { useFit } from '../chart/useFit'
 import { useLayout } from '../chart/useLayout'
 import { exportTree, getTree, restoreTrash, UserError, type Restored, type Tree } from '../data/api'
+import { cleanPhotos, PhotoLinks, usePhotoLinks } from '../data/photos'
 import { parentsOf } from '../domain/kerabat'
 import type { Family } from '../domain/types'
 import { collapseBelow, hiddenPersons } from '../domain/visibility'
 import { PersonDialog, type DialogTarget } from './PersonDialog'
+import { PhotoDialog } from './PhotoDialog'
 import { ProfileDialog } from './ProfileDialog'
 import { TrashDialog } from './TrashDialog'
 
-type OpenDialog = DialogTarget | { mode: 'profil'; id: string } | { mode: 'terhapus' }
+type OpenDialog = DialogTarget | { mode: 'profil' | 'foto'; id: string } | { mode: 'terhapus' }
 interface Notice {
   text: string
   trash?: { id: string; label: string }
@@ -104,6 +106,11 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
   const { state, error } = useLayout(tree, hidden)
   const selected = tree.persons.find((p) => p.id === selectedId)
   const canEdit = tree.role !== 'viewer'
+  const photoLinks = usePhotoLinks(tree)
+
+  useEffect(() => {
+    if (canEdit) cleanPhotos(tree.id).catch(console.error)
+  }, [canEdit, tree.id])
 
   const toggle = useCallback((id: string) => {
     setSelectedId(id)
@@ -175,7 +182,7 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
     }
   }
   const backup = async () => {
-    if (!confirm('Berkas cadangan memuat seluruh data keluarga, termasuk telepon, alamat, dan catatan. Simpan di tempat yang aman dan jangan dibagikan. Lanjutkan?')) return
+    if (!confirm('Berkas cadangan memuat seluruh data keluarga, termasuk telepon, alamat, dan catatan. Foto belum ikut diunduh. Simpan di tempat yang aman dan jangan dibagikan. Lanjutkan?')) return
     try {
       download(`pancakaki-${tree.name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${new Date().toLocaleDateString('sv')}.json`, await exportTree(tree.id))
     } catch (e) {
@@ -183,14 +190,18 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
     }
   }
 
+  const dialogPerson = dialog && 'id' in dialog ? tree.persons.find((p) => p.id === dialog.id) : undefined
+
   return (
     <>
       <main ref={main}>
         {state && tree.persons.length > 0 && (
-          <FamilyChart
-            family={tree} state={state} collapsed={collapsed} selectedId={selectedId} centerId={centerId}
-            onSelect={setSelectedId} onToggle={toggle} fit={fit}
-          />
+          <PhotoLinks value={photoLinks}>
+            <FamilyChart
+              family={tree} state={state} collapsed={collapsed} selectedId={selectedId} centerId={centerId}
+              onSelect={setSelectedId} onToggle={toggle} fit={fit}
+            />
+          </PhotoLinks>
         )}
         {tree.persons.length === 0 && (
           <div className="pesan">
@@ -261,8 +272,15 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
       {dialog?.mode === 'profil' && (
         <ProfileDialog
           key={dialog.id} tree={tree} personId={dialog.id} onClose={() => setDialog(null)} onChanged={reload} onDeleted={deleted}
+          onPhoto={() => setDialog({ mode: 'foto', id: dialog.id })}
           onOpen={(id) => { setSelectedId(id); setRevealId(id); setDialog({ mode: 'profil', id }) }}
-          onEdit={() => { const person = tree.persons.find((p) => p.id === dialog.id); if (person) setDialog({ mode: 'ubah', person }) }}
+          onEdit={() => dialogPerson && setDialog({ mode: 'ubah', person: dialogPerson })}
+        />
+      )}
+      {dialog?.mode === 'foto' && dialogPerson && (
+        <PhotoDialog
+          tree={tree} person={dialogPerson} onClose={() => setDialog({ mode: 'profil', id: dialogPerson.id })}
+          onSaved={() => { setDialog({ mode: 'profil', id: dialogPerson.id }); void reload() }}
         />
       )}
       {dialog?.mode === 'terhapus' && <TrashDialog treeId={tree.id} onClose={() => setDialog(null)} onRestored={(label, result) => void restored(label, result)} />}

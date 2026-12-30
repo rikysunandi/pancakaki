@@ -1,4 +1,4 @@
-import { ReactFlow, useReactFlow, type EdgeTypes, type NodeTypes } from '@xyflow/react'
+import { Position, ReactFlow, useReactFlow, type EdgeTypes, type NodeHandle, type NodeTypes } from '@xyflow/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Family } from '../domain/types'
 import { CARD_HEIGHT, CARD_WIDTH, type ChartLayout } from './layout'
@@ -10,6 +10,12 @@ import type { LayoutState } from './useLayout'
 const nodeTypes: NodeTypes = { orang: PersonCard }
 const edgeTypes: EdgeTypes = { garis: LineEdge }
 const READABLE_ZOOM = 0.45
+/* Titik sambung ditulis langsung. Bila tidak, React Flow mengukurnya ulang setiap kartu diperbarui,
+   dan garis dapat hilang ketika pembaruannya beruntun. */
+const HANDLES: NodeHandle[] = [
+  { type: 'target', position: Position.Top, x: CARD_WIDTH / 2, y: 0 },
+  { type: 'source', position: Position.Bottom, x: CARD_WIDTH / 2, y: CARD_HEIGHT },
+]
 
 interface Props {
   family: Family
@@ -33,7 +39,7 @@ export function FamilyChart({ family, state, collapsed, selectedId, centerId, on
       const position = layout.persons.get(person.id)
       return position
         ? [{
-            id: person.id, type: 'orang' as const, position, width: CARD_WIDTH, height: CARD_HEIGHT,
+            id: person.id, type: 'orang' as const, position, width: CARD_WIDTH, height: CARD_HEIGHT, handles: HANDLES,
             selected: person.id === selectedId, focusable: false,
             data: {
               person, onSelect, onToggle,

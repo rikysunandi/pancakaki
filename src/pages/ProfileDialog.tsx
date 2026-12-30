@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { deleteLink, deletePerson, getSensitive, updateLink, UserError, type Sensitive, type Tree } from '../data/api'
+import { largePhotoLink, removePhoto } from '../data/photos'
 import { relativesOf, type Relative } from '../domain/kerabat'
 import { LIFE_STATUSES, PARENT_TYPES, UNION_STATUSES } from '../domain/label'
 import { formatDate } from '../domain/tanggal'
@@ -11,6 +12,7 @@ interface Props {
   onClose: () => void
   onOpen: (personId: string) => void
   onEdit: () => void
+  onPhoto: () => void
   onChanged: () => Promise<void>
   onDeleted: (text: string, trashId: string) => void
 }
@@ -21,6 +23,20 @@ const messageOf = (e: unknown) => (e instanceof UserError ? e.message : 'Terjadi
 function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
   const filled = rows.filter(([, value]) => value)
   return filled.length > 0 && <dl>{filled.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+}
+
+function Photo({ treeId, photoId, name }: { treeId: string; photoId: string; name: string }) {
+  const [link, setLink] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let current = true
+    largePhotoLink(treeId, photoId).then((url) => current && setLink(url), () => current && setFailed(true))
+    return () => {
+      current = false
+    }
+  }, [treeId, photoId])
+  if (failed) return <p role="alert">Foto gagal dimuat. Tutup lalu buka lagi profil ini.</p>
+  return <div className="foto">{link && <img src={link} alt={`Foto ${name}`} width={800} height={800} onError={() => setFailed(true)} />}</div>
 }
 
 /** Nilai utuh hanya hidup di komponen ini, jadi hilang begitu profil ditutup atau berganti. */
@@ -72,7 +88,7 @@ function PrivateData({ personId, canReveal, birthApprox }: { personId: string; c
   )
 }
 
-export function ProfileDialog({ tree, personId, onClose, onOpen, onEdit, onChanged, onDeleted }: Props) {
+export function ProfileDialog({ tree, personId, onClose, onOpen, onEdit, onPhoto, onChanged, onDeleted }: Props) {
   const dialog = useModal()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -100,6 +116,12 @@ export function ProfileDialog({ tree, personId, onClose, onOpen, onEdit, onChang
       void run(async () => onDeleted(`${person.fullName} dihapus.`, await deletePerson(personId)))
     }
   }
+  const erasePhoto = () => {
+    const photoId = person?.photoId
+    if (photoId && confirm(`Hapus foto ${person.fullName}? Foto tidak dapat dipulihkan.`)) {
+      void run(async () => { await removePhoto(tree.id, personId, photoId); await onChanged() })
+    }
+  }
   const removeLink = (relative: Relative) => {
     if (person && relative.linkId && confirm(`Putuskan hubungan ${person.fullName} dan ${relative.person.fullName}? Keduanya tetap ada di pohon.`)) {
       const id = relative.linkId
@@ -115,6 +137,13 @@ export function ProfileDialog({ tree, personId, onClose, onOpen, onEdit, onChang
             <h2 id="judul-profil">{person.fullName}</h2>
             {person.isPlaceholder ? <p>Orangnya belum diketahui. Pilih "Lengkapi" untuk mengisi datanya.</p> : (
               <>
+                {person.photoId && <Photo key={person.photoId} treeId={tree.id} photoId={person.photoId} name={person.fullName} />}
+                {canEdit && (
+                  <div className="tombol-foto">
+                    <button type="button" disabled={busy} onClick={onPhoto}>{person.photoId ? 'Ganti foto' : 'Tambah foto'}</button>
+                    {person.photoId && <button type="button" disabled={busy} onClick={erasePhoto}>Hapus foto</button>}
+                  </div>
+                )}
                 <Rows rows={[
                   ['Nama panggilan', person.nickname],
                   ['Jenis kelamin', person.gender && (person.gender === 'L' ? 'Laki-laki' : 'Perempuan')],
