@@ -1,6 +1,6 @@
 import { calculateTree } from 'family-chart'
 import { expect, it } from 'vitest'
-import { keluargaBesar, keluargaUji } from '../src/data/contoh'
+import { keluargaBesar, keluargaUji } from './contoh'
 import type { Family } from '../src/domain/types'
 
 /** Mengukur berapa orang yang ditampilkan family-chart dari data yang sama. */

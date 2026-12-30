@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versi | 0.5 (draf) |
+| Versi | 0.6 (draf) |
 | Tanggal | 28 Desember 2026 |
 | Platform | Aplikasi web, desktop dan ponsel |
 | Hosting | Frontend di GitHub Pages (`https://rikysunandi.github.io/pancakaki/`), backend di Supabase |
@@ -319,6 +319,8 @@ React Flow + ELK dipilih. Keduanya diuji dengan data fiktif yang sama.
 
 Supabase dipilih karena hubungan keluarga cocok disimpan dalam database relasional, sementara login, penyimpanan foto, dan pembaruan langsung tersedia dalam satu layanan.
 
+Aplikasi membaca dan mengubah data hanya melalui fungsi database. Tabel tidak dapat ditulis langsung, dan pembacaannya dibatasi RLS. Untuk menjaga kuota gratis, satu akun dapat memiliki paling banyak 5 pohon dan satu pohon memuat paling banyak 2.000 anggota.
+
 **Aturan keamanan backend**
 - [ ] RLS aktif di semua tabel dan bucket foto; akses ditentukan dari `Membership`.
 - [ ] `PersonPrivate` dan `ChangeLog` hanya dapat dibaca pemilik dan editor.
@@ -427,11 +429,13 @@ Aplikasi tidak memakai analitik, sehingga pengukuran dilakukan lewat uji coba da
 
 | Tahap | Hasil | Selesai bila |
 |---|---|---|
-| 0. Prototipe | Pustaka bagan terpilih (selesai); login berjalan dari GitHub Pages ke Supabase | Kasus uji bagan di bagian 10 tampil benar dan login berhasil di situs yang sudah di-deploy |
+| 0. Prototipe (selesai 30 Desember 2026) | Pustaka bagan terpilih; login berjalan dari GitHub Pages ke Supabase | Kasus uji bagan di bagian 10 tampil benar dan login berhasil di situs yang sudah di-deploy |
 | 1. Fondasi dan inti | Akun, skema, RLS, bagan, profil, foto, status (F-01 s.d. F-06, F-18) | Pohon 3 generasi dapat dibuat dan dibuka dari perangkat lain; pengujian RLS lulus |
 | 2. Kolaborasi | Undangan, peran, pembaruan langsung, konflik, hapus, riwayat, masking (F-09, F-19 s.d. F-21, F-23) | Dua editor dapat bekerja bersamaan tanpa kehilangan data; pengujian masking lulus |
 | 3. Data | Pencarian, daftar, ekspor-impor, hapus pohon (F-07, F-08, F-10, F-11) | Pengujian ekspor-impor lulus |
 | 4. Rilis v1 | Perbaikan aksesibilitas, kinerja, dan hasil uji coba | Seluruh kriteria P0 dan bagian 11 terpenuhi, serta target uji sebelum rilis tercapai |
 | 5. Lanjutan | Fitur P1 | Diprioritaskan dari masukan pengguna |
+
+Tahap 1 dikerjakan dalam tiga bagian: (1) database, akses, pohon, dan menambah anggota; (2) profil lengkap dan data sensitif; (3) foto.
 
 Belum ada tenggat yang ditetapkan.

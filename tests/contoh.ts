@@ -1,4 +1,4 @@
-import type { Family, ParentType, Person, UnionStatus } from '../domain/types'
+import type { Family, ParentType, Person, UnionStatus } from '../src/domain/types'
 
 function builder() {
   const family: Family = { persons: [], unions: [], parentChild: [] }

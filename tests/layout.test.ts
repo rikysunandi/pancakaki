@@ -1,7 +1,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { describe, expect, it } from 'vitest'
 import { CARD_HEIGHT, CARD_WIDTH, layoutFamily, type ChartLayout } from '../src/chart/layout'
-import { keluargaBesar, keluargaUji } from '../src/data/contoh'
+import { keluargaBesar, keluargaUji } from './contoh'
 import type { Family } from '../src/domain/types'
 import { collapseBelow, hiddenPersons } from '../src/domain/visibility'
 

@@ -147,6 +147,15 @@ Berkas ini sudah dikecualikan dari Git.
 
 Jangan mengirim data bertanda **Tidak** lewat chat, email, atau GitHub. Bila terlanjur bocor, segera ganti dari dashboard asalnya.
 
+## Bagian 6. Pasang tabel database
+
+1. Buka berkas `supabase/migrations/20261230000000_pohon_pertama.sql` di folder proyek, lalu salin seluruh isinya.
+2. Buka [SQL Editor](https://supabase.com/dashboard/project/_/sql/new) dan pilih proyek `pancakaki`.
+3. Tempel, lalu klik **Run**.
+4. Hasil yang benar adalah pesan sukses tanpa baris data.
+
+Jalankan berkas ini satu kali saja. Bila muncul galat, tidak ada yang tersimpan karena seluruh perubahan dibatalkan bersama.
+
 ## Daftar periksa
 
 - [ ] Proyek Supabase aktif di region Singapore dengan paket Free.

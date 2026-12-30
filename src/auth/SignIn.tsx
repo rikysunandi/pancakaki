@@ -34,7 +34,7 @@ export function SignIn() {
       <h1>Pancakaki</h1>
       <p>Pohon keluarga yang disusun bersama. Masuk untuk melihatnya.</p>
       {supabase
-        ? <button type="button" disabled={busy} onClick={() => void signIn()}>{busy ? 'Membuka Google…' : 'Masuk dengan Google'}</button>
+        ? <button type="button" className="utama" disabled={busy} onClick={() => void signIn()}>{busy ? 'Membuka Google…' : 'Masuk dengan Google'}</button>
         : <p role="alert">Koneksi ke server belum diatur. Isi <code>.env.local</code> sesuai panduan, lalu jalankan ulang aplikasi.</p>}
       {message && <p role="alert">{message}</p>}
     </main>
