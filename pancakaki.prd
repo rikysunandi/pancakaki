@@ -1,0 +1,437 @@
+# PRD: Pancakaki, Aplikasi Pohon Keluarga
+
+| | |
+|---|---|
+| Versi | 0.5 (draf) |
+| Tanggal | 28 Desember 2026 |
+| Platform | Aplikasi web, desktop dan ponsel |
+| Hosting | Frontend di GitHub Pages (`https://rikysunandi.github.io/pancakaki/`), backend di Supabase |
+| Bahasa antarmuka | Indonesia |
+| Anggaran | Rp0: hanya layanan dan paket gratis |
+
+*Pancakaki* adalah istilah Sunda untuk hubungan kekerabatan antaranggota keluarga.
+
+## 1. Ringkasan
+
+Pancakaki adalah aplikasi web untuk menyusun pohon keluarga bersama-sama dalam bentuk bagan interaktif. Anggota keluarga yang diundang dapat menambahkan kerabat langsung dari bagan, mengisi foto, biodata, dan status, mencari anggota, serta mengelola data sesuai hak aksesnya.
+
+**Keputusan utama v1:** keluarga mengedit satu pohon yang sama secara online. GitHub Pages hanya menyajikan berkas statis, sehingga login, database, foto, dan pembaruan langsung ditangani Supabase. Pohon bersifat privat dan hanya dapat dibuka oleh orang yang diundang. Data pribadi yang sensitif disamarkan (masking) sesuai peran pengguna.
+
+## 2. Masalah
+
+Informasi keluarga umumnya tersebar di ingatan orang tua, catatan kertas, dan album foto. Saat keluarga makin besar, hubungan antaranggota sulit ditelusuri, dan informasinya dapat hilang bersama generasi yang mengingatnya.
+
+Pernyataan ini masih asumsi awal, belum didukung riset pengguna. Validasi dilakukan lewat uji coba di bagian 12.
+
+## 3. Tujuan
+
+1. Pengguna baru dapat membuat pohon berisi 3 generasi (minimal 7 orang) dalam 10 menit tanpa panduan.
+2. Pengguna dapat menemukan seorang anggota dalam 10 detik pada pohon berisi 500 orang.
+3. Perubahan dari satu editor terlihat oleh pengguna lain yang sedang membuka pohon dalam 5 detik.
+4. Data keluarga hanya dapat diakses oleh pengguna yang diundang, dan pembaca tidak pernah menerima data sensitif yang utuh.
+5. Data dapat dicadangkan dan dipulihkan secara utuh, termasuk foto dan hubungan keluarga.
+6. Biaya pengembangan dan operasional tetap Rp0 pada kapasitas di bagian 11.
+
+## 4. Di luar cakupan v1
+
+| Tidak dikerjakan | Alasan |
+|---|---|
+| Pengeditan saat offline | Memerlukan antrean perubahan dan penggabungan konflik yang rumit |
+| Pengeditan huruf demi huruf pada formulir yang sama | Penanganan konflik per simpan sudah mencukupi |
+| Hak akses per cabang keluarga | Tiga peran sudah mencakup kebutuhan awal |
+| Login lewat tautan email atau OTP SMS | Memerlukan layanan pengiriman tambahan |
+| Layanan berbayar dan domain khusus | Melebihi anggaran Rp0 |
+| Pohon yang dapat dilihat publik | Berisiko membuka data pribadi |
+| Pencocokan DNA atau pencarian arsip silsilah publik | Tidak mendukung masalah utama |
+| Aplikasi native Android/iOS | Web responsif sudah mencakup kebutuhan awal |
+| Perhitungan waris | Memerlukan aturan hukum dan keahlian tersendiri |
+
+## 5. Pengguna dan peran
+
+- **Pemilik:** membuat pohon, mengundang keluarga, dan bertanggung jawab atas datanya.
+- **Editor:** kerabat yang ikut melengkapi data, misalnya satu perwakilan dari tiap cabang keluarga.
+- **Pembaca:** kerabat yang hanya melihat pohon dan mencari anggota, umumnya lewat ponsel. Sebagian berusia lanjut, sehingga teks dan tombol harus mudah dibaca dan ditekan.
+
+| Tindakan | Pemilik | Editor | Pembaca |
+|---|:---:|:---:|:---:|
+| Melihat bagan dan profil, mencari | Ya | Ya | Ya |
+| Membuka data sensitif secara utuh (F-23) | Ya | Ya | Tidak, hanya versi tersamar |
+| Menambah, mengubah, dan menghapus anggota pohon | Ya | Ya | Tidak |
+| Melihat riwayat dan memulihkan data terhapus | Ya | Ya | Tidak |
+| Mengekspor data | Ya | Ya | Tidak |
+| Mengundang, mengubah peran, mengeluarkan pengguna | Ya | Tidak | Tidak |
+| Mengimpor data dan menghapus pohon | Ya | Tidak | Tidak |
+
+Dalam dokumen ini, "anggota" berarti orang yang tercatat di pohon, sedangkan "pengguna" berarti orang yang memiliki akun.
+
+## 6. User story
+
+**Pemilik**
+- Saya ingin mengundang kerabat dan menentukan perannya, agar tiap cabang keluarga dapat melengkapi datanya sendiri.
+- Saya ingin data pribadi kerabat disamarkan bagi pembaca, agar kontak dan alamat mereka tidak tersebar.
+- Saya ingin mencabut akses seseorang, agar data tetap terkendali.
+- Saya ingin mencadangkan dan memulihkan data, agar silsilah tidak hilang bila layanan bermasalah.
+
+**Pemilik dan editor**
+- Saya ingin menambahkan orang tua, pasangan, atau anak langsung dari seseorang di bagan, agar hubungannya tercatat tanpa langkah terpisah.
+- Saya ingin menyimpan foto, biodata, dan status tiap anggota, agar informasinya terkumpul di satu tempat.
+- Saya ingin mencatat lebih dari satu pernikahan, agar pohon sesuai dengan keadaan keluarga.
+- Saya ingin menyimpan data yang belum lengkap, agar pencatatan tidak terhenti karena tanggal lahir tidak diketahui.
+- Saya ingin melihat perubahan kerabat tanpa memuat ulang halaman, agar kami tidak mencatat hal yang sama dua kali.
+- Saya ingin diperingatkan bila data yang saya edit sudah diubah orang lain, agar isian mereka tidak tertimpa.
+- Saya ingin mengetahui siapa yang mengubah data dan memulihkan yang terhapus, agar kesalahan dapat diperbaiki.
+
+**Pembaca**
+- Saya ingin membuka pohon lewat tautan undangan, agar tidak perlu memasang aplikasi.
+- Saya ingin mencari nama dan langsung melihat posisinya di bagan, agar tahu dari cabang mana orang itu berasal.
+- Saya ingin menggeser dan memperbesar bagan di ponsel, agar pohon besar tetap terbaca.
+
+## 7. Kebutuhan fungsional
+
+Prioritas: **P0** wajib untuk rilis, **P1** menyusul setelah rilis, **P2** arah masa depan.
+
+### 7.1 Bagan pohon keluarga (P0)
+
+**F-01 Menampilkan bagan**
+- [ ] Generasi tersusun dari atas ke bawah; pasangan berdampingan dan anak terhubung ke orang tuanya.
+- [ ] Kartu anggota memuat foto, nama, tahun lahir/wafat, dan penanda bila sudah wafat.
+- [ ] Anggota tanpa foto memakai inisial nama.
+- [ ] Bagan dapat digeser, diperbesar, diperkecil, dan dipaskan ke layar dengan mouse, sentuhan, atau tombol.
+- [ ] Cabang dapat dilipat dan dibuka.
+- [ ] Pohon dengan lebih dari 100 anggota dibuka ringkas (3 generasi teratas); tersedia tombol untuk membuka semuanya.
+- [ ] Pengguna dapat menjadikan anggota mana pun sebagai pusat bagan.
+- [ ] Anggota yang belum terhubung tetap dapat ditemukan di daftar anggota.
+
+**F-02 Menambah anggota dari bagan**
+- [ ] Saat pohon kosong, tersedia satu tindakan jelas: "Tambah anggota pertama".
+- [ ] Dari kartu anggota, pengguna dapat menambah orang tua, pasangan, anak, atau saudara.
+- [ ] Pengguna dapat memilih orang baru atau menghubungkan anggota yang sudah ada. Nama serupa ditampilkan untuk mencegah data ganda.
+- [ ] Bila seseorang memiliki beberapa pasangan, pengguna memilih orang tua kedua saat menambah anak, termasuk pilihan "tidak diketahui".
+- [ ] Saudara ditambahkan melalui orang tua yang sama. Bila orang tua belum tercatat, aplikasi membuat orang tua berstatus "Belum diketahui".
+- [ ] Bagan diperbarui tanpa memuat ulang halaman, dan anggota baru terlihat di layar.
+
+**F-03 Validasi hubungan**
+- [ ] Aplikasi menolak hubungan yang menjadikan seseorang leluhur bagi dirinya sendiri.
+- [ ] Aplikasi menolak hubungan ganda yang sama dan lebih dari dua orang tua kandung.
+- [ ] Tanggal wafat sebelum tanggal lahir ditolak.
+- [ ] Kejanggalan yang masih mungkin terjadi, misalnya jarak usia orang tua dan anak kurang dari 12 tahun, hanya memunculkan peringatan.
+- [ ] Pernikahan antarkerabat tetap dapat dicatat, dan orang yang sama tidak menjadi dua data terpisah.
+
+### 7.2 Profil anggota (P0)
+
+**F-04 Biodata**
+- [ ] Hanya nama lengkap yang wajib diisi.
+- [ ] Isian lain: nama panggilan, jenis kelamin, tempat dan tanggal lahir, tempat dan tanggal wafat, tempat pemakaman, pekerjaan, nomor telepon, email, alamat, kota/kabupaten domisili, dan catatan. Data sensitif mengikuti aturan masking (F-23).
+- [ ] Tanggal dapat berupa tanggal lengkap, bulan dan tahun, tahun saja, atau perkiraan.
+- [ ] Halaman profil menampilkan orang tua, pasangan, anak, dan saudara yang dapat diklik.
+- [ ] Menutup formulir yang belum disimpan memunculkan konfirmasi.
+
+**F-05 Foto**
+- [ ] Menerima JPG, PNG, dan WebP hingga 10 MB; berkas lain ditolak dengan pesan yang menjelaskan penyebabnya.
+- [ ] Foto dapat dipotong, diganti, dan dihapus.
+- [ ] Foto diperkecil hingga sisi terpanjang 800 px sebelum disimpan, dan metadata lokasinya dibuang.
+- [ ] Versi kecil 160 px dibuat di browser saat unggah dan dipakai pada bagan, daftar, dan hasil pencarian untuk menghemat kuota.
+
+**F-06 Status**
+
+| Jenis status | Pilihan |
+|---|---|
+| Kehidupan | Hidup, wafat, tidak diketahui |
+| Pernikahan (per pasangan) | Menikah, cerai hidup, cerai mati, tidak diketahui |
+| Hubungan anak (per orang tua) | Kandung, angkat, tiri, tidak diketahui |
+
+- [ ] Isian wafat hanya tampil bila status kehidupan adalah "wafat".
+- [ ] Status "belum menikah" dapat dipilih pada anggota yang tidak memiliki data pasangan.
+- [ ] Hubungan nonkandung dibedakan di bagan dengan jenis garis dan label, tidak hanya warna.
+
+### 7.3 Pencarian (P0)
+
+**F-07 Pencarian dan filter**
+- [ ] Pencarian mencakup nama lengkap dan nama panggilan, tidak membedakan huruf besar/kecil, dan mendukung potongan kata.
+- [ ] Hasil tampil saat mengetik, disertai foto, tahun lahir, dan nama orang tua untuk membedakan nama yang sama.
+- [ ] Memilih hasil akan memusatkan bagan dan menyorot anggota tersebut, termasuk bila cabangnya sedang dilipat.
+- [ ] Filter tersedia untuk status kehidupan, jenis kelamin, dan tempat lahir.
+- [ ] Pencarian tanpa hasil menampilkan pesan dan pilihan untuk menghapus filter.
+
+### 7.4 Manajemen data (P0)
+
+**F-08 Daftar anggota**
+- [ ] Semua anggota tampil dalam tabel yang dapat dicari, difilter, dan diurutkan menurut nama atau tahun lahir.
+- [ ] Tabel menyediakan tindakan lihat, edit, dan hapus, serta filter "belum terhubung".
+
+**F-09 Mengubah dan menghapus**
+- [ ] Menghapus hubungan tidak menghapus orangnya.
+- [ ] Menghapus anggota memerlukan konfirmasi yang menyebutkan nama dan hubungan yang ikut terputus. Kerabatnya tidak ikut terhapus.
+- [ ] Setelah penghapusan, tombol "Batalkan" tampil selama 10 detik. Sesudahnya, data masih dapat dipulihkan lewat riwayat (F-21).
+
+**F-10 Cadangan dan pemulihan**
+- [ ] Ekspor menghasilkan satu berkas `.zip` berisi `data.json` dan folder foto.
+- [ ] Pemilik dan editor dapat mengekspor; hanya pemilik yang dapat mengimpor.
+- [ ] Impor memeriksa format, versi, dan keutuhan hubungan sebelum mengubah data apa pun.
+- [ ] Sebelum impor, aplikasi menampilkan jumlah anggota dan memperingatkan bahwa data pohon akan diganti untuk semua pengguna.
+- [ ] Bila impor gagal, data lama tetap utuh dan penyebabnya ditampilkan.
+- [ ] Hasil ekspor yang diimpor kembali memuat anggota, hubungan, dan foto yang sama.
+- [ ] Pemilik melihat tanggal ekspor terakhir dan diingatkan bila ada perubahan yang belum dicadangkan selama 30 hari.
+- [ ] Ekspor memunculkan peringatan bahwa berkas memuat data pribadi.
+
+**F-11 Hapus pohon**
+- [ ] Hanya pemilik yang dapat menghapus pohon.
+- [ ] Pemilik ditawari ekspor lebih dulu dan harus mengetik nama pohon untuk melanjutkan.
+- [ ] Penghapusan bersifat permanen serta mencakup data, foto, riwayat, dan akses semua pengguna.
+
+### 7.5 Akun dan kolaborasi (P0)
+
+**F-18 Akun dan login**
+- [ ] Pengguna masuk dengan akun Google, tanpa kata sandi khusus untuk Pancakaki.
+- [ ] Pengguna yang belum login hanya melihat halaman masuk, tanpa data keluarga apa pun.
+- [ ] Setelah login, pengguna dapat membuat pohon baru atau membuka pohon yang mengundangnya. Pilihan pohon tampil bila ada lebih dari satu.
+- [ ] Pengguna dapat keluar dan menghapus akunnya. Pemilik harus mengalihkan kepemilikan atau menghapus pohonnya lebih dulu.
+- [ ] Data pohon yang pernah diisi pengguna tetap ada setelah akunnya dihapus.
+
+**F-19 Undangan dan hak akses**
+- [ ] Pemilik membuat tautan undangan dengan peran editor atau pembaca, lalu membagikannya sendiri, misalnya lewat WhatsApp.
+- [ ] Tautan berlaku untuk satu orang selama 7 hari dan dapat dibatalkan. Tautan yang tidak berlaku menampilkan pesan jelas.
+- [ ] Undangan tetap diproses setelah penerima selesai login.
+- [ ] Pemilik dapat mengubah peran, mengeluarkan pengguna, dan mengalihkan kepemilikan. Setiap pohon selalu memiliki tepat satu pemilik.
+- [ ] Pencabutan akses berlaku pada permintaan data berikutnya.
+- [ ] Hak akses diperiksa di database. Menyembunyikan tombol saja tidak cukup.
+
+**F-20 Pengeditan bersama**
+- [ ] Perubahan pengguna lain muncul di bagan dalam 5 detik, tanpa menggeser posisi bagan yang sedang dilihat.
+- [ ] Bila profil sudah diubah orang lain sejak formulir dibuka, penyimpanan ditahan. Aplikasi menampilkan perbedaannya dan pengguna memilih isi yang dipakai.
+- [ ] Bila anggota yang sedang diedit telah dihapus, pengguna diberi tahu dan isiannya tidak hilang tanpa peringatan.
+- [ ] Saat koneksi terputus, aplikasi menampilkan status offline dan menahan penyimpanan tanpa menghapus isian formulir. Setelah tersambung kembali, data dimuat ulang.
+- [ ] Tindakan yang membuat beberapa data sekaligus, misalnya anak beserta hubungannya, berhasil seluruhnya atau dibatalkan seluruhnya.
+
+**F-21 Riwayat dan pemulihan**
+- [ ] Setiap penambahan, perubahan, dan penghapusan mencatat pelaku, waktu, serta nilai sebelum dan sesudahnya.
+- [ ] Anggota dan hubungan yang dihapus dapat dipulihkan selama 30 hari, termasuk fotonya, lalu dihapus permanen.
+
+**F-23 Masking data pribadi**
+
+| Data | Pemilik dan editor | Pembaca |
+|---|---|---|
+| Nomor telepon | Tersamar, dapat dibuka | `••••••••5678` |
+| Email | Tersamar, dapat dibuka | `r••••@••••` |
+| Alamat | Tersamar, dapat dibuka | Kota/kabupaten saja |
+| Tanggal lahir anggota yang masih hidup atau statusnya tidak diketahui | Tersamar, dapat dibuka | Tahun saja |
+| Catatan | Tersamar, dapat dibuka | Tidak ditampilkan, hanya keterangan "Disembunyikan" |
+| Nama, foto, tempat lahir, pekerjaan, hubungan, dan status | Tampil | Tampil |
+| Tanggal lahir dan wafat anggota yang sudah wafat | Tampil | Tampil |
+
+- [ ] Pemilik dan editor membuka data tersamar dengan tombol "Tampilkan" per profil. Data tersamar kembali saat profil ditutup.
+- [ ] Masking dilakukan di server. Nilai utuh tidak pernah dikirim ke browser pembaca, termasuk lewat API, pembaruan langsung, pencarian, dan pengurutan.
+- [ ] Nomor telepon yang berisi kurang dari 8 digit disamarkan seluruhnya.
+- [ ] Aplikasi tidak menyediakan isian NIK, nomor KK, atau nomor rekening. Kolom catatan menampilkan imbauan agar data tersebut tidak dicatat.
+- [ ] Perubahan peran dari editor menjadi pembaca langsung menghapus data utuh dari tampilan dan memori aplikasi.
+
+### 7.6 Menyusul setelah rilis (P1)
+
+- **F-12 Cari hubungan:** pilih dua anggota, lalu lihat jalur hubungan dan sebutannya, dalam bahasa Indonesia dan Sunda (misalnya *lanceuk*, *ua*, *emang*, *bibi*). Daftar istilah perlu diperiksa penutur Sunda.
+- **F-13 Cetak bagan:** simpan sebagai PNG atau PDF.
+- **F-14 Gabung data:** impor ke pohon yang sudah ada, disertai deteksi data ganda.
+- **F-15 Baca saat offline:** aplikasi dapat dipasang sebagai PWA dan menampilkan data terakhir tanpa koneksi.
+- **F-16 Statistik dan ulang tahun:** jumlah anggota, generasi, dan ulang tahun terdekat. Ulang tahun hanya tampil bagi pemilik dan editor.
+- **F-17 Ekspor yang disamarkan:** hilangkan kontak, alamat, dan tanggal lahir anggota yang masih hidup sebelum berkas dibagikan.
+- **F-22 Usulan perubahan:** pembaca dapat mengusulkan koreksi untuk disetujui editor.
+
+### 7.7 Arah masa depan (P2)
+
+- Hak akses per cabang keluarga.
+- Pengeditan saat offline.
+- Impor dan ekspor GEDCOM, format pertukaran data silsilah.
+- Menghubungkan dua pohon keluarga yang berbeda.
+- Galeri foto, dokumen, dan cerita keluarga.
+
+## 8. Halaman
+
+| Rute | Isi |
+|---|---|
+| `#/masuk` | Login |
+| `#/undangan/:token` | Penerimaan undangan |
+| `#/pohon` | Daftar pohon dan pembuatan pohon baru |
+| `#/pohon/:treeId` | Bagan, pencarian, dan kontrol tampilan |
+| `#/pohon/:treeId/anggota` | Tabel anggota dan filter |
+| `#/pohon/:treeId/anggota/:id` | Profil dan hubungan keluarga |
+| `#/pohon/:treeId/riwayat` | Riwayat dan pemulihan |
+| `#/pohon/:treeId/pengaturan` | Pengguna, undangan, ekspor, impor, dan hapus pohon |
+| `#/akun` | Keluar dan hapus akun |
+
+Di layar lebar, profil dibuka sebagai panel di samping bagan. Di ponsel, profil memenuhi layar.
+
+**Alur pemilik:** login → buat pohon → tambah anggota pertama → tambah kerabat dari kartu → undang keluarga.
+
+**Alur undangan:** buka tautan → login → lihat pohon → cari kerabat atau lengkapi data sesuai peran.
+
+## 9. Model data
+
+Hubungan disimpan terpisah dari data orang agar pernikahan lebih dari satu, anak angkat, dan orang tua yang tidak diketahui dapat dicatat.
+
+| Entitas | Atribut |
+|---|---|
+| `Tree` | `id`, `name`, `rootPersonId`, `lastExportedAt`, `createdAt` |
+| `Membership` | `treeId`, `userId`, `role` (`owner`, `editor`, `viewer`), `joinedAt` |
+| `Invitation` | `id`, `treeId`, `role`, `tokenHash`, `expiresAt`, `usedAt`, `revokedAt`, `createdBy` |
+| `Person` | `id`, `treeId`, `fullName`, `nickname`, `gender`, `lifeStatus`, `neverMarried`, `isPlaceholder`, `birthYear`, `birthPlace`, `death`, `burialPlace`, `occupation`, `photoId` |
+| `PersonPrivate` | `personId`, `treeId`, `birth`, `phone`, `email`, `address`, `city`, `notes` |
+| `Union` | `id`, `treeId`, `partnerIds` (dua orang), `status`, `startDate`, `endDate` |
+| `ParentChild` | `id`, `treeId`, `parentId`, `childId`, `type` |
+| `Photo` | `id`, `treeId`, `storagePath`, `thumbnailPath`, `mimeType`, `width`, `height` |
+| `ChangeLog` | `id`, `treeId`, `actorId`, `entity`, `entityId`, `action`, `before`, `after`, `createdAt` |
+
+- `PersonPrivate` dipisahkan karena RLS membatasi baris, bukan kolom. Pembaca tidak memiliki akses ke tabel ini; versi tersamarnya diberikan oleh fungsi database yang memeriksa peran.
+- `birthYear` disalin otomatis dari `birth` oleh database.
+- `Person`, `PersonPrivate`, `Union`, dan `ParentChild` juga memiliki `version`, `updatedBy`, `createdAt`, `updatedAt`, dan `deletedAt`. `version` dipakai untuk mendeteksi konflik.
+- Setiap hubungan hanya boleh menghubungkan orang dari pohon yang sama.
+- `birth` berisi `{ date, precision }` dan `death` berisi `{ date, precision, place }`, dengan `precision`: `day`, `month`, `year`, `approx`, atau `unknown`.
+- `id` memakai UUID.
+- Saudara tidak disimpan; hubungan ini dihitung dari orang tua yang sama.
+- Berkas ekspor memuat `schemaVersion` agar cadangan lama dapat dimigrasikan. Akun, undangan, dan riwayat tidak ikut diekspor.
+
+## 10. Rancangan teknis dan deployment
+
+| Bagian | Usulan |
+|---|---|
+| Aplikasi | React, TypeScript, Vite |
+| Database | Supabase Postgres dengan Row Level Security (RLS) |
+| Login | Supabase Auth dengan Google, alur PKCE |
+| Foto | Supabase Storage, bucket privat dengan URL bertanda tangan yang kedaluwarsa |
+| Pembaruan langsung | Supabase Realtime |
+| Bagan | React Flow untuk interaksi dan ELK untuk tata letak, dijalankan di Web Worker |
+| Pengujian | Vitest untuk logika, Playwright untuk alur utama, pengujian aturan RLS untuk tiap peran |
+| Rilis | GitHub Actions ke GitHub Pages |
+
+**Hasil prototipe bagan (28 Desember 2026)**
+
+React Flow + ELK dipilih. Keduanya diuji dengan data fiktif yang sama.
+
+| Kriteria | React Flow + ELK | `family-chart` 0.9.0 |
+|---|---|---|
+| Menampilkan seluruh pohon | Ya, setiap orang tepat satu kartu | Bergantung pada orang yang menjadi pusat: dengan pusat keturunan termuda, hanya 16 dari 500 orang tampil |
+| Pernikahan antarkerabat | Satu kartu per orang | Orang yang sama muncul berulang: 790 kartu untuk 500 orang |
+| Anggota yang belum terhubung | Tampil | Tidak tampil |
+| Waktu menata 500 anggota | 1 sampai 1,5 detik, tanpa membekukan halaman | Sekitar 0,1 detik |
+
+- Kasus uji yang lulus: tiga pernikahan, pernikahan antarsepupu, anak angkat, anak tiri, orang tua tidak diketahui, dan anggota yang belum terhubung.
+- Build produksi di Edge headless pada komputer pengembangan: menggeser dan memperbesar berjalan sekitar 60 frame per detik. Dengan 500 kartu terlihat sekaligus, 5% frame terlambat memerlukan 48 ms atau lebih.
+- Pohon 500 anggota yang dibuka seluruhnya terlalu lebar untuk dibaca dalam satu layar, sehingga pohon besar dibuka ringkas.
+- ELK menambah sekitar 1,6 MB sebelum kompresi. Berkasnya dimuat terpisah dari kode utama.
+
+Supabase dipilih karena hubungan keluarga cocok disimpan dalam database relasional, sementara login, penyimpanan foto, dan pembaruan langsung tersedia dalam satu layanan.
+
+**Aturan keamanan backend**
+- [ ] RLS aktif di semua tabel dan bucket foto; akses ditentukan dari `Membership`.
+- [ ] `PersonPrivate` dan `ChangeLog` hanya dapat dibaca pemilik dan editor.
+- [ ] Hanya publishable key Supabase yang masuk ke frontend. Secret key dan kunci lama `service_role` tidak pernah masuk ke repositori atau hasil build.
+- [ ] Penerimaan undangan, impor, pengalihan kepemilikan, dan penghapusan akun dijalankan melalui fungsi database atau Edge Function yang memeriksa hak akses.
+- [ ] Pencegahan leluhur melingkar dan hubungan ganda juga diterapkan di database, karena dua editor dapat menyimpan bersamaan.
+
+**Kebutuhan deployment**
+- [ ] `base` Vite diatur ke `/pancakaki/`, sesuai nama repositori.
+- [ ] Rute memakai hash (`#/...`) agar halaman tidak menghasilkan 404 saat dimuat ulang.
+- [ ] Setiap push ke `main` menjalankan pemeriksaan tipe, pengujian, build, lalu deploy. Deploy batal bila salah satunya gagal.
+- [ ] Situs berjalan melalui HTTPS.
+- [ ] URL GitHub Pages dan URL pengembangan lokal terdaftar sebagai alamat pengalihan login di Supabase dan sebagai asal yang diizinkan di Google.
+- [ ] Skema database dan aturan RLS disimpan sebagai berkas migrasi di repositori.
+- [ ] Lingkungan pengembangan terpisah dari data keluarga asli.
+- [ ] Repositori hanya memuat kode dan data contoh fiktif, tidak pernah data keluarga asli.
+
+GitHub Pages dari repositori privat memerlukan paket GitHub berbayar. Dengan akun gratis, repositori harus publik. Hal ini tidak membuka data keluarga selama aturan RLS benar.
+
+**Batasan tanpa biaya**
+
+Batas berikut diperiksa pada 28 Desember 2026 dan dapat berubah.
+
+| Layanan gratis | Batas | Dampak pada rancangan |
+|---|---|---|
+| [Supabase](https://supabase.com/pricing): database | 500 MB | Riwayat perubahan yang berumur lebih dari 1 tahun dihapus |
+| Supabase: penyimpanan berkas | 1 GB | Foto diperkecil; perkiraan 500 foto sekitar 100 MB dengan asumsi 200 KB per orang |
+| Supabase: transfer data | 5 GB, ditambah 5 GB dari cache | Bagan memakai foto 160 px; foto besar dimuat hanya saat profil dibuka |
+| Supabase: Realtime | 200 koneksi bersamaan, 2 juta pesan per bulan | Mencukupi untuk target 10 pengguna bersamaan |
+| Supabase: pengguna aktif | 50.000 per bulan | Mencukupi |
+| Supabase: proyek aktif | 2 | Satu untuk produksi; pengembangan memakai Supabase lokal |
+| Supabase: proyek tidak aktif | [Dijeda bila aktivitas rendah selama 7 hari](https://supabase.com/docs/guides/platform/free-project-pausing); data disimpan dan proyek dapat dipulihkan hingga 1 tahun | Lihat pencegahan di bawah |
+| Supabase: cadangan otomatis | Tidak tersedia | Pemilik mengekspor berkala (F-10) |
+| Supabase: [email bawaan](https://supabase.com/docs/guides/auth/auth-smtp) | 2 pesan per jam, hanya untuk tim proyek | Login memakai Google; undangan dibagikan sebagai tautan |
+| [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) | Situs 1 GB, 100 GB transfer per bulan | Mencukupi; foto keluarga tidak disimpan di sini |
+| [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) | Gratis untuk repositori publik dengan runner standar | Repositori harus publik |
+
+- [ ] Tidak ada layanan yang memerlukan metode pembayaran, dan paket berbayar tidak diaktifkan.
+- [ ] Workflow terjadwal mengirim permintaan baca ringan ke database setiap 6 jam untuk mengurangi kemungkinan proyek dijeda. Permintaan ini tidak membaca data keluarga.
+- [ ] Bila backend tidak dapat dihubungi, aplikasi menampilkan pesan bahwa layanan sedang tidak tersedia dan meminta pengguna menghubungi pemilik.
+- [ ] Panduan pemilik menjelaskan cara memeriksa kuota, menanggapi email peringatan jeda, dan memulihkan proyek lewat tombol "Resume project".
+- [ ] Akun Supabase memakai email yang rutin dibaca pemilik, karena peringatan dikirim sekitar seminggu sebelum proyek dijeda.
+- [ ] Cadangan data keluarga tidak pernah disimpan sebagai hasil GitHub Actions karena repositorinya publik.
+
+Workflow terjadwal bukan jaminan. GitHub dapat menonaktifkannya di repositori publik setelah 60 hari tanpa aktivitas, sehingga pemilik perlu mengaktifkannya kembali.
+
+## 11. Kebutuhan nonfungsional
+
+| Aspek | Kriteria |
+|---|---|
+| Kinerja | Dengan 500 anggota di laptop kelas menengah: bagan tampil dalam 3 detik pada koneksi 10 Mbps, hasil pencarian dalam 200 ms |
+| Biaya | Rp0 per bulan |
+| Kapasitas | 500 anggota berfoto dan 10 pengguna aktif bersamaan per pohon |
+| Tampilan | Berfungsi mulai lebar layar 360 px |
+| Browser | Dua versi terbaru Chrome, Edge, Firefox, dan Safari |
+| Aksesibilitas | WCAG 2.1 AA; semua tindakan dapat dilakukan dengan keyboard; tabel anggota menjadi alternatif bagan |
+| Privasi | Tidak ada pelacak; data keluarga hanya dikirim ke Supabase; lokasi penyimpanan dan pihak yang dapat mengakses dijelaskan kepada pengguna |
+| Keamanan | Isi impor dan masukan pengguna diperlakukan sebagai teks, tidak dijalankan sebagai HTML |
+| Keandalan | Perubahan baru dinyatakan tersimpan setelah server mengonfirmasi; kegagalan memunculkan pesan jelas dan isian tetap ada |
+
+## 12. Ukuran keberhasilan
+
+Aplikasi tidak memakai analitik, sehingga pengukuran dilakukan lewat uji coba dan pengujian otomatis.
+
+| Ukuran | Target | Cara mengukur |
+|---|---|---|
+| Membuat pohon 3 generasi tanpa bantuan | 4 dari 5 peserta, maksimal 10 menit | Uji coba sebelum rilis |
+| Menemukan anggota tertentu | 5 dari 5 peserta, maksimal 10 detik | Uji coba dengan 500 data fiktif |
+| Menerima undangan hingga melihat pohon | 4 dari 5 peserta tanpa bantuan, maksimal 3 menit | Uji coba sebelum rilis |
+| Kecepatan pembaruan bersama | 95% perubahan terlihat dalam 5 detik | Pengujian otomatis dengan dua sesi |
+| Pembatasan akses | 0 akses tidak sah pada semua kombinasi peran dan tabel | Pengujian RLS otomatis |
+| Kebocoran data sensitif | 0 nilai utuh pada seluruh respons yang diterima pembaca | Pengujian API dan Realtime otomatis |
+| Biaya operasional | Rp0 | Pemeriksaan tagihan dan kuota tiap bulan |
+| Keutuhan ekspor-impor | 100% data, hubungan, dan foto sama | Pengujian otomatis |
+| Pemakaian berlanjut | Minimal 2 editor per pohon masih memperbarui data | Riwayat perubahan pohon uji coba, atas izin pemiliknya, 30 hari setelah rilis |
+
+## 13. Risiko
+
+| Risiko | Penanganan |
+|---|---|
+| Aturan RLS keliru sehingga data keluarga bocor | Uji setiap tabel dengan tiap peran, pengguna luar, dan pengunjung tanpa login; deploy batal bila pengujian gagal |
+| Tautan undangan diteruskan ke orang lain | Tautan sekali pakai, berlaku 7 hari, dapat dibatalkan; pemilik dapat mengeluarkan pengguna |
+| Editor menimpa atau menghapus data kerabat | Deteksi konflik, riwayat, dan pemulihan 30 hari |
+| Dua editor mencatat orang yang sama | Saat menambah anggota, tampilkan nama serupa yang sudah ada |
+| Proyek Supabase dijeda, melewati kuota, atau datanya hilang | Perkecil foto, pantau kuota, jalankan workflow terjadwal, dan ingatkan ekspor. Bila kuota terlampaui, kurangi foto atau riwayat lebih dulu |
+| Penyedia mengubah atau menghentikan paket gratis | Berkas ekspor memakai format terbuka dan skema memakai Postgres standar agar dapat dipindahkan |
+| Data kerabat yang masih hidup dicatat tanpa persetujuannya | Pohon selalu privat; ingatkan pemilik untuk meminta izin; sediakan penghapusan data |
+| Kerabat tidak punya akun Google atau kesulitan login | Kerabat lain membantu lewat perangkatnya; uji dengan peserta lanjut usia |
+| Tata letak bagan rumit | Prototipe sudah lulus kasus uji; pertahankan pengujian otomatis tata letaknya |
+| Situs lain di `rikysunandi.github.io` berbagi penyimpanan browser, termasuk sesi login | Jangan memasang kode tak tepercaya di akun yang sama |
+
+## 14. Keputusan dan pertanyaan terbuka
+
+**Sudah diputuskan (28 Desember 2026):** v1 mendukung pengeditan bersama secara online; data pribadi yang sensitif disamarkan; seluruh layanan harus gratis; backend memakai Supabase. Firebase dipertimbangkan, tetapi penyimpanan berkasnya memerlukan paket berbayar dan masking di server lebih sulit diterapkan pada paket gratisnya.
+
+**Ditetapkan dalam draf ini, masih dapat diubah:** pemilik dan editor dapat membuka data tersamar, pembaca tidak. Login hanya lewat Google agar tidak memerlukan layanan email.
+
+| No. | Pertanyaan | Penjawab | Menghambat? |
+|---|---|---|---|
+| 1 | Siapa yang akan memegang akun Supabase dan Google Cloud untuk login? | Pemilik produk | Sebelum prototipe login |
+| 2 | Apakah repositori `rikysunandi/pancakaki` boleh publik? Repositori publik diperlukan agar tetap gratis. | Pemilik produk | Sebelum deploy |
+| 3 | Berapa perkiraan jumlah anggota dan pengguna? Dokumen ini memakai batas uji 500 anggota dan 10 pengguna bersamaan. | Pemilik produk | Tidak |
+| 4 | Apakah istilah kekerabatan Sunda perlu masuk rilis pertama? | Pemilik produk | Tidak |
+
+## 15. Tahapan
+
+| Tahap | Hasil | Selesai bila |
+|---|---|---|
+| 0. Prototipe | Pustaka bagan terpilih (selesai); login berjalan dari GitHub Pages ke Supabase | Kasus uji bagan di bagian 10 tampil benar dan login berhasil di situs yang sudah di-deploy |
+| 1. Fondasi dan inti | Akun, skema, RLS, bagan, profil, foto, status (F-01 s.d. F-06, F-18) | Pohon 3 generasi dapat dibuat dan dibuka dari perangkat lain; pengujian RLS lulus |
+| 2. Kolaborasi | Undangan, peran, pembaruan langsung, konflik, hapus, riwayat, masking (F-09, F-19 s.d. F-21, F-23) | Dua editor dapat bekerja bersamaan tanpa kehilangan data; pengujian masking lulus |
+| 3. Data | Pencarian, daftar, ekspor-impor, hapus pohon (F-07, F-08, F-10, F-11) | Pengujian ekspor-impor lulus |
+| 4. Rilis v1 | Perbaikan aksesibilitas, kinerja, dan hasil uji coba | Seluruh kriteria P0 dan bagian 11 terpenuhi, serta target uji sebelum rilis tercapai |
+| 5. Lanjutan | Fitur P1 | Diprioritaskan dari masukan pengguna |
+
+Belum ada tenggat yang ditetapkan.
