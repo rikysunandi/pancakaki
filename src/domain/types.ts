@@ -7,8 +7,18 @@ export interface Person {
   fullName: string
   gender: 'L' | 'P' | null
   lifeStatus: LifeStatus
+  nickname?: string
   birthYear?: number
+  birthApprox?: boolean
+  birthPlace?: string
   deathYear?: number
+  /** 'YYYY', 'YYYY-MM', atau 'YYYY-MM-DD'. Tanggal lahir lengkap termasuk data pribadi dan tidak ada di sini. */
+  deathDate?: string
+  deathApprox?: boolean
+  deathPlace?: string
+  burialPlace?: string
+  occupation?: string
+  neverMarried?: boolean
   isPlaceholder?: boolean
 }
 

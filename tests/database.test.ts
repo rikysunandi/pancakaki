@@ -7,7 +7,7 @@ const OWNER = '00000000-0000-4000-8000-000000000001'
 const EDITOR = '00000000-0000-4000-8000-000000000002'
 const VIEWER = '00000000-0000-4000-8000-000000000003'
 const OUTSIDER = '00000000-0000-4000-8000-000000000004'
-const TABLES = ['trees', 'memberships', 'persons', 'unions', 'parent_child']
+const TABLES = ['trees', 'memberships', 'persons', 'unions', 'parent_child', 'person_private']
 
 let db: PGlite
 let tree: string
@@ -133,8 +133,8 @@ describe('menambah anggota', () => {
 
   it('memeriksa nama dan tahun', async () => {
     await expect(add(person('  '))).rejects.toThrow(/wajib diisi/)
-    await expect(add(person('X', { birthYear: 3000 }))).rejects.toThrow(/Tahun harus/)
-    await expect(add(person('X', { lifeStatus: 'wafat', birthYear: 1990, deathYear: 1980 }))).rejects.toThrow(/sebelum tahun lahir/)
+    await expect(add(person('X', { birthYear: 3000 }))).rejects.toThrow(/masa depan/)
+    await expect(add(person('X', { lifeStatus: 'wafat', birthYear: 1990, deathYear: 1980 }))).rejects.toThrow(/sebelum tanggal lahir/)
   })
 })
 

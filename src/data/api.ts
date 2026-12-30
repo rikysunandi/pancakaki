@@ -3,7 +3,27 @@ import type { Family, ParentType, Person, UnionStatus } from '../domain/types'
 
 export type Role = 'owner' | 'editor' | 'viewer'
 export type Relation = 'orang-tua' | 'pasangan' | 'anak' | 'saudara'
-export type PersonInput = Pick<Person, 'fullName' | 'gender' | 'lifeStatus' | 'birthYear' | 'deathYear'>
+
+/** Data pribadi satu orang, tersamar atau utuh. */
+export type Sensitive = Record<'birthDate' | 'phone' | 'email' | 'address' | 'city' | 'notes', string | null>
+
+/** Isian yang tidak disertakan tidak berubah; `null` mengosongkan. */
+export type PersonInput = Pick<Person, 'fullName' | 'gender' | 'lifeStatus'> & Partial<Sensitive> &
+  Partial<Record<'nickname' | 'birthPlace' | 'deathDate' | 'deathPlace' | 'burialPlace' | 'occupation', string | null>> &
+  Partial<Record<'birthApprox' | 'deathApprox' | 'neverMarried', boolean>>
+
+export interface TrashItem {
+  id: string
+  label: string
+  isPerson: boolean
+  deletedAt: string
+}
+
+export interface Restored {
+  personId: string | null
+  /** Hubungan yang tidak dapat dikembalikan. */
+  skipped: number
+}
 
 export interface TreeSummary {
   id: string
@@ -60,3 +80,12 @@ export const addPerson = (treeId: string, input: NewPerson) =>
 
 export const updatePerson = (id: string, version: number, person: PersonInput) =>
   call<null>('update_person', { p_person_id: id, p_version: version, p_person: person })
+
+export const getSensitive = (personId: string, reveal: boolean) => call<Sensitive>('get_sensitive', { p_person_id: personId, p_reveal: reveal })
+export const updateLink = (id: string, value: string) => call<null>('update_link', { p_link_id: id, p_value: value })
+/** Keduanya menghasilkan id untuk `restoreTrash`. */
+export const deletePerson = (id: string) => call<string>('delete_person', { p_person_id: id })
+export const deleteLink = (id: string) => call<string>('delete_link', { p_link_id: id })
+export const listTrash = (treeId: string) => call<TrashItem[]>('list_trash', { p_tree_id: treeId })
+export const restoreTrash = (id: string) => call<Restored>('restore_trash', { p_trash_id: id })
+export const exportTree = (treeId: string) => call<object>('export_tree', { p_tree_id: treeId })

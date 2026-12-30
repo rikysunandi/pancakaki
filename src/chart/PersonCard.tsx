@@ -14,9 +14,11 @@ export type PersonNode = Node<
   'orang'
 >
 
+const year = (value?: number, approx?: boolean) => (value ? `${approx ? '±' : ''}${value}` : '?')
+
 export function lifeSpan(person: Person): string {
-  if (person.lifeStatus === 'wafat') return `${person.birthYear ?? '?'}–${person.deathYear ?? '?'}, wafat`
-  if (person.birthYear) return `Lahir ${person.birthYear}`
+  if (person.lifeStatus === 'wafat') return `${year(person.birthYear, person.birthApprox)}–${year(person.deathYear, person.deathApprox)}, wafat`
+  if (person.birthYear) return `Lahir ${year(person.birthYear, person.birthApprox)}`
   return 'Lahir: belum diisi'
 }
 

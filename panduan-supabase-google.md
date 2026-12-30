@@ -149,12 +149,21 @@ Jangan mengirim data bertanda **Tidak** lewat chat, email, atau GitHub. Bila ter
 
 ## Bagian 6. Pasang tabel database
 
-1. Buka berkas `supabase/migrations/20261230000000_pohon_pertama.sql` di folder proyek, lalu salin seluruh isinya.
+Berkas SQL ada di folder `supabase/migrations` dan harus dijalankan berurutan, masing-masing satu kali:
+
+| Urutan | Berkas | Isi |
+|---|---|---|
+| 1 | `20261230000000_pohon_pertama.sql` | Pohon, anggota, dan hubungan |
+| 2 | `20261230010000_profil_dan_pemulihan.sql` | Profil lengkap, data pribadi, hapus dan pulihkan, cadangan |
+
+Untuk setiap berkas:
+
+1. Buka berkasnya, lalu salin seluruh isinya.
 2. Buka [SQL Editor](https://supabase.com/dashboard/project/_/sql/new) dan pilih proyek `pancakaki`.
 3. Tempel, lalu klik **Run**.
 4. Hasil yang benar adalah pesan sukses tanpa baris data.
 
-Jalankan berkas ini satu kali saja. Bila muncul galat, tidak ada yang tersimpan karena seluruh perubahan dibatalkan bersama.
+Bila muncul galat, tidak ada yang tersimpan karena seluruh perubahan dalam berkas itu dibatalkan bersama.
 
 ## Daftar periksa
 

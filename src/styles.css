@@ -18,7 +18,7 @@
 html, body, #root { height: 100%; margin: 0; }
 h1, h2, p, ul { margin: 0; }
 
-button, select, input {
+button, select, input, textarea, summary {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--garis);
@@ -30,7 +30,9 @@ button, select, input {
   cursor: pointer;
 }
 button:hover { background: #dfe9e2; }
-input, select { width: 100%; font-weight: 400; cursor: auto; }
+input, select, textarea { width: 100%; font-weight: 400; cursor: auto; }
+textarea { padding: 10px 14px; line-height: 1.45; resize: vertical; }
+summary { padding-block: 9px; }
 input[type='radio'], input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--hijau); }
 .utama { border-color: var(--hijau); background: var(--hijau); color: #fff; }
 .utama:hover { background: #174733; }
@@ -74,7 +76,7 @@ main { position: relative; min-height: 0; }
 
 .dialog { width: min(100% - 24px, 520px); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--garis); border-radius: 6px; background: var(--kartu); color: var(--tinta); }
 .dialog::backdrop { background: rgb(22 41 31 / 0.55); }
-.dialog form { display: grid; gap: 16px; padding: 20px; }
+.dialog form, .profil, .isian { display: grid; gap: 16px; padding: 20px; }
 .dialog h2 { font-size: 1.25rem; }
 .dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .dialog legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
@@ -83,8 +85,33 @@ main { position: relative; min-height: 0; }
 .dialog .baris { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: end; }
 .dialog .catatan { padding: 10px 12px; border-radius: 6px; background: #ffe9b0; line-height: 1.45; }
 .dialog .galat { padding: 10px 12px; border-radius: 6px; background: #fbdcd6; line-height: 1.45; }
-.dialog .tindakan { display: flex; justify-content: flex-end; gap: 10px; }
+.dialog .tindakan { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; margin: 0 -20px -20px; padding: 12px 20px; border-top: 1px solid var(--garis); background: var(--kartu); }
+.dialog .isian { padding: 16px 0 0; }
+.dialog .tanggal { display: grid; grid-template-columns: 1fr 1.7fr 1.3fr; gap: 8px; }
+.dialog .tanggal > * { min-width: 0; padding-inline: 10px; }
+.dialog .tertutup { display: grid; justify-items: start; gap: 10px; line-height: 1.45; }
+.dialog .bantuan { color: var(--redup); line-height: 1.45; }
+.hapus { margin-right: auto; border-color: #a3301c; color: #a3301c; }
 
+.profil h2 { overflow-wrap: anywhere; }
+.profil section { display: grid; justify-items: start; gap: 10px; }
+.profil h3 { margin: 0; font-size: 1rem; }
+.profil dl { display: grid; gap: 8px; width: 100%; margin: 0; }
+.profil dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 12px; }
+.profil dt, .profil small { color: var(--redup); }
+.profil small { display: block; font-size: 0.875rem; }
+.profil dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.profil ul { display: grid; gap: 8px; width: 100%; padding: 0; list-style: none; }
+.profil li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.profil .tautan { padding: 0; border: 0; background: none; color: var(--hijau); text-align: left; text-decoration: underline; }
+.profil .hubungan { display: flex; gap: 8px; }
+.profil .hubungan select { width: auto; }
+
+.pemberitahuan {
+  position: absolute; top: 16px; left: 50%; z-index: 7; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 10px 14px;
+  border-radius: 6px; background: var(--tinta); color: #fff;
+}
 .kontrol { position: absolute; right: 16px; bottom: 16px; z-index: 5; display: flex; gap: 6px; }
 .kontrol button { min-width: 44px; }
 
@@ -106,6 +133,9 @@ footer {
 footer ul { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0; list-style: none; }
 footer li { display: flex; align-items: center; gap: 8px; }
 footer svg { width: 36px; height: 4px; }
+.menu { position: relative; margin-left: auto; }
+.menu > div { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 8; display: grid; gap: 6px; width: max-content; padding: 8px; border: 1px solid var(--garis); border-radius: 6px; background: var(--kartu); }
+.menu > div button { text-align: left; }
 
 .garis { fill: none; stroke: var(--garis); stroke-width: 2; }
 .garis.pasangan { stroke-width: 3; }
@@ -149,7 +179,10 @@ footer svg { width: 36px; height: 4px; }
 @media (max-width: 600px) {
   header { padding: 8px 14px; }
   .akun span { display: none; }
-  .rincian button { padding: 0 9px; font-size: 0.9375rem; }
+  .rincian .tombol { gap: 6px; }
+  .rincian button { padding: 0 8px; font-size: 0.9375rem; }
   .rincian { flex-wrap: wrap; gap: 10px; right: 16px; top: 16px; bottom: auto; }
+  .pemberitahuan { top: auto; bottom: 76px; }
+  .profil dl div { grid-template-columns: 8rem 1fr; }
   footer { padding: 8px 14px; }
 }

@@ -16,10 +16,14 @@ const SUPABASE_STUB = `
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `
 
-export async function createDatabase(): Promise<PGlite> {
+/** `afterMigration` dipanggil setelah tiap migrasi, untuk menguji perubahan pada data yang sudah ada. */
+export async function createDatabase(afterMigration?: (db: PGlite, index: number) => Promise<void>): Promise<PGlite> {
   const db = new PGlite()
   await db.exec(SUPABASE_STUB)
-  for (const file of readdirSync(MIGRATIONS).sort()) await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'))
+  for (const [index, file] of readdirSync(MIGRATIONS).sort().entries()) {
+    await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'))
+    await afterMigration?.(db, index)
+  }
   return db
 }
 

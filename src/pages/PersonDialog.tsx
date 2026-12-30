@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { lifeSpan } from '../chart/PersonCard'
-import { addPerson, updatePerson, UserError, type NewPerson, type PersonInput, type Relation, type Tree } from '../data/api'
+import { addPerson, getSensitive, updatePerson, UserError, type NewPerson, type PersonInput, type Relation, type Tree } from '../data/api'
 import { parentsOf, partnersOf, similarNames } from '../domain/kerabat'
+import { LIFE_STATUSES, PARENT_TYPES, UNION_STATUSES } from '../domain/label'
 import type { LifeStatus, ParentType, Person, UnionStatus } from '../domain/types'
+import { DateField } from './DateField'
+import { useModal } from './useModal'
 
 export type DialogTarget = { mode: 'tambah'; anchor: Person | null } | { mode: 'ubah'; person: Person & { version: number } }
 
@@ -14,16 +17,16 @@ interface Props {
 }
 
 const RELATIONS: [Relation, string][] = [['orang-tua', 'Orang tua'], ['pasangan', 'Pasangan'], ['anak', 'Anak'], ['saudara', 'Saudara']]
-const PARENT_TYPES: [ParentType, string][] = [['kandung', 'Kandung'], ['angkat', 'Angkat'], ['tiri', 'Tiri'], ['tidak-diketahui', 'Belum pasti']]
-const UNION_STATUSES: [UnionStatus, string][] = [['menikah', 'Menikah'], ['cerai-hidup', 'Cerai hidup'], ['cerai-mati', 'Cerai mati'], ['tidak-diketahui', 'Tidak diketahui']]
-const LIFE: [LifeStatus, string][] = [['hidup', 'Hidup'], ['wafat', 'Wafat'], ['tidak-diketahui', 'Tidak diketahui']]
-const THIS_YEAR = new Date().getFullYear()
 
-const options = (list: [string, string][]) => list.map(([value, label]) => <option key={value} value={value}>{label}</option>)
+const TEXTS = ['nickname', 'birthPlace', 'occupation', 'deathPlace', 'burialPlace'] as const
+const PRIVATE_TEXTS = ['phone', 'email', 'address', 'city', 'notes'] as const
+type Texts = Record<(typeof TEXTS)[number] | (typeof PRIVATE_TEXTS)[number], string>
+
+const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)
 const describe = (p: Person) => (p.birthYear ? `${p.fullName} (${lifeSpan(p)})` : p.fullName)
 
 export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useModal()
   const editing = target.mode === 'ubah' ? target.person : null
   const anchor = target.mode === 'tambah' ? target.anchor : null
   const partners = useMemo(() => (anchor ? partnersOf(tree, anchor.id) : []), [tree, anchor])
@@ -34,8 +37,18 @@ export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
   const [name, setName] = useState(editing && !editing.isPlaceholder ? editing.fullName : '')
   const [gender, setGender] = useState<string>(editing?.gender ?? '')
   const [life, setLife] = useState<LifeStatus>(editing?.lifeStatus ?? 'hidup')
-  const [birth, setBirth] = useState(String(editing?.birthYear ?? ''))
-  const [death, setDeath] = useState(String(editing?.deathYear ?? ''))
+  const [birth, setBirth] = useState('')
+  const [birthApprox, setBirthApprox] = useState(editing?.birthApprox ?? false)
+  const [death, setDeath] = useState(editing?.deathDate ?? '')
+  const [deathApprox, setDeathApprox] = useState(editing?.deathApprox ?? false)
+  const [neverMarried, setNeverMarried] = useState(editing?.neverMarried ?? false)
+  const [texts, setTexts] = useState<Texts>(() => ({
+    nickname: editing?.nickname ?? '', birthPlace: editing?.birthPlace ?? '', occupation: editing?.occupation ?? '',
+    deathPlace: editing?.deathPlace ?? '', burialPlace: editing?.burialPlace ?? '', phone: '', email: '', address: '', city: '', notes: '',
+  }))
+  // Saat mengubah, data pribadi baru dimuat bila diminta. Selama tertutup, isinya tidak ikut dikirim.
+  const [privateOpen, setPrivateOpen] = useState(!editing || Boolean(editing.isPlaceholder))
+  const [opening, setOpening] = useState(false)
   const [otherParent, setOtherParent] = useState(partners.length === 1 ? partners[0]!.id : partners.length ? 'pilih' : '')
   const [parentType, setParentType] = useState<ParentType>('kandung')
   const [unionStatus, setUnionStatus] = useState<UnionStatus>('menikah')
@@ -43,9 +56,27 @@ export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    dialog.current?.showModal()
-  }, [])
+  const openPrivate = async () => {
+    if (!editing || opening) return
+    setOpening(true)
+    setError(null)
+    try {
+      const { birthDate, ...rest } = await getSensitive(editing.id, true)
+      setBirth(birthDate ?? '')
+      setTexts((old) => ({ ...old, ...Object.fromEntries(PRIVATE_TEXTS.map((key) => [key, rest[key] ?? ''])) }))
+      setPrivateOpen(true)
+    } catch (e) {
+      setError(e instanceof UserError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+    }
+    setOpening(false)
+  }
+
+  const text = (key: keyof Texts, label: string, maxLength: number, extra: { inputMode?: 'tel' | 'email' } = {}) => (
+    <label>
+      {label}
+      <input value={texts[key]} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} maxLength={maxLength} autoComplete="off" {...extra} />
+    </label>
+  )
 
   const close = () => {
     if (busy) return
@@ -58,13 +89,15 @@ export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
 
   // Hanya peringatan: datanya janggal tetapi tetap mungkin terjadi.
   const parentAge = (() => {
-    const born = existing ? others.find((p) => p.id === existingId)?.birthYear : Number(birth) || undefined
+    const born = existing ? others.find((p) => p.id === existingId)?.birthYear : Number(birth.slice(0, 4)) || undefined
     if (!anchor || !born) return null
     if (relation === 'orang-tua') return anchor.birthYear ? anchor.birthYear - born : null
     if (relation !== 'anak') return null
     const parents = [anchor, ...partners.filter((p) => p.id === otherParent)].flatMap((p) => p.birthYear ?? [])
     return parents.length ? born - Math.max(...parents) : null
   })()
+
+  const canBeUnmarried = editing ? partnersOf(tree, editing.id).length === 0 : !(anchor && (relation === 'pasangan' || relation === 'orang-tua'))
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -75,8 +108,11 @@ export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
       fullName: name,
       gender: gender === 'L' || gender === 'P' ? gender : null,
       lifeStatus: life,
-      ...(birth ? { birthYear: Number(birth) } : {}),
-      ...(death && life === 'wafat' ? { deathYear: Number(death) } : {}),
+      deathDate: death || null,
+      deathApprox,
+      neverMarried: canBeUnmarried && neverMarried,
+      ...Object.fromEntries(TEXTS.map((key) => [key, texts[key] || null])),
+      ...(privateOpen ? { birthDate: birth || null, birthApprox, ...Object.fromEntries(PRIVATE_TEXTS.map((key) => [key, texts[key] || null])) } : {}),
     }
     try {
       if (editing) {
@@ -160,21 +196,47 @@ export function PersonDialog({ tree, target, onClose, onSaved }: Props) {
               </label>
               <label>
                 Status
-                <select value={life} onChange={(e) => setLife(e.target.value as LifeStatus)}>{options(LIFE)}</select>
+                <select value={life} onChange={(e) => setLife(e.target.value as LifeStatus)}>{options(LIFE_STATUSES)}</select>
               </label>
             </div>
-            <div className="baris">
-              <label>
-                Tahun lahir
-                <input type="number" inputMode="numeric" min={1000} max={THIS_YEAR} value={birth} onChange={(e) => setBirth(e.target.value)} />
+            {privateOpen ? (
+              <DateField label="Tanggal lahir" value={birth} approx={birthApprox} onChange={setBirth} onApprox={setBirthApprox} />
+            ) : (
+              <div className="tertutup">
+                <p>Tanggal lahir, kontak, alamat, dan catatan disamarkan. Bila tidak dibuka, isinya tidak berubah.</p>
+                <button type="button" disabled={opening} onClick={() => void openPrivate()}>{opening ? 'Membuka…' : 'Tampilkan untuk diubah'}</button>
+              </div>
+            )}
+            {life === 'wafat' && <DateField label="Tanggal wafat" value={death} approx={deathApprox} onChange={setDeath} onApprox={setDeathApprox} />}
+            {canBeUnmarried && (
+              <label className="centang">
+                <input type="checkbox" checked={neverMarried} onChange={(e) => setNeverMarried(e.target.checked)} />
+                Belum menikah
               </label>
-              {life === 'wafat' && (
-                <label>
-                  Tahun wafat
-                  <input type="number" inputMode="numeric" min={birth || 1000} max={THIS_YEAR} value={death} onChange={(e) => setDeath(e.target.value)} />
-                </label>
-              )}
-            </div>
+            )}
+            <details open={Boolean(editing)}>
+              <summary>Isian lain (tidak wajib)</summary>
+              <div className="isian">
+                {text('nickname', 'Nama panggilan', 60)}
+                {text('birthPlace', 'Tempat lahir', 120)}
+                {life === 'wafat' && text('deathPlace', 'Tempat wafat', 120)}
+                {life === 'wafat' && text('burialPlace', 'Tempat pemakaman', 160)}
+                {text('occupation', 'Pekerjaan', 120)}
+                {privateOpen && (
+                  <>
+                    {text('phone', 'Nomor telepon', 30, { inputMode: 'tel' })}
+                    {text('email', 'Email', 254, { inputMode: 'email' })}
+                    {text('address', 'Alamat', 300)}
+                    {text('city', 'Kota/kabupaten', 120)}
+                    <label>
+                      Catatan
+                      <textarea value={texts.notes} onChange={(e) => setTexts({ ...texts, notes: e.target.value })} maxLength={2000} rows={3} aria-describedby="imbauan" />
+                    </label>
+                    <p id="imbauan" className="bantuan">Jangan mencatat NIK, nomor KK, atau nomor rekening. Telepon, email, alamat, dan catatan disamarkan bagi pembaca.</p>
+                  </>
+                )}
+              </div>
+            </details>
           </>
         )}
 

@@ -6,11 +6,30 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../chart/layout'
 import { lifeSpan } from '../chart/PersonCard'
 import { useFit } from '../chart/useFit'
 import { useLayout } from '../chart/useLayout'
-import { getTree, UserError, type Tree } from '../data/api'
+import { exportTree, getTree, restoreTrash, UserError, type Restored, type Tree } from '../data/api'
 import { parentsOf } from '../domain/kerabat'
 import type { Family } from '../domain/types'
 import { collapseBelow, hiddenPersons } from '../domain/visibility'
 import { PersonDialog, type DialogTarget } from './PersonDialog'
+import { ProfileDialog } from './ProfileDialog'
+import { TrashDialog } from './TrashDialog'
+
+type OpenDialog = DialogTarget | { mode: 'profil'; id: string } | { mode: 'terhapus' }
+interface Notice {
+  text: string
+  trash?: { id: string; label: string }
+}
+
+const UNDO_TIME = 10_000
+const messageOf = (e: unknown) => (e instanceof UserError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+
+function download(name: string, data: object) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
 
 const NONE: ReadonlySet<string> = new Set()
 const LARGE_FAMILY = 100
@@ -31,7 +50,7 @@ export function TreePage({ treeId, email }: { treeId: string; email: string }) {
       setTree(next)
       setError(null)
     } catch (e) {
-      if (request === requested.current) setError(e instanceof UserError ? e.message : 'Terjadi kesalahan. Coba lagi.')
+      if (request === requested.current) setError(messageOf(e))
     }
   }, [treeId])
 
@@ -74,7 +93,8 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
   const [collapsed, setCollapsed] = useState(() => initialCollapse(tree))
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [centerId, setCenterId] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<DialogTarget | null>(null)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
   const [revealId, setRevealId] = useState<string | null>(null)
   const flow = useReactFlow()
   const main = useRef<HTMLElement>(null)
@@ -126,6 +146,43 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
     void reload()
   }
 
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), UNDO_TIME)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const deleted = (text: string, id: string) => {
+    setDialog(null)
+    setNotice({ text, trash: { id, label: text } })
+    void reload()
+  }
+  const restored = async (label: string, { personId, skipped }: Restored) => {
+    setDialog(null)
+    setNotice({ text: skipped ? `${label} dipulihkan, tetapi ${skipped} hubungan tidak dapat dikembalikan.` : `${label} dipulihkan.` })
+    if (personId) {
+      setSelectedId(personId)
+      setRevealId(personId)
+    }
+    await reload()
+  }
+  const undo = async (id: string) => {
+    setNotice(null)
+    try {
+      await restored('Data', await restoreTrash(id))
+    } catch (e) {
+      setNotice({ text: messageOf(e) })
+    }
+  }
+  const backup = async () => {
+    if (!confirm('Berkas cadangan memuat seluruh data keluarga, termasuk telepon, alamat, dan catatan. Simpan di tempat yang aman dan jangan dibagikan. Lanjutkan?')) return
+    try {
+      download(`pancakaki-${tree.name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${new Date().toLocaleDateString('sv')}.json`, await exportTree(tree.id))
+    } catch (e) {
+      setNotice({ text: messageOf(e) })
+    }
+  }
+
   return (
     <>
       <main ref={main}>
@@ -149,6 +206,13 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
         {error && <p className="pesan" role="alert">Bagan gagal ditata. Muat ulang halaman untuk mencoba lagi.</p>}
         {loadError && <p className="gagal-muat" role="alert">Data terbaru gagal dimuat. <button type="button" onClick={() => void reload()}>Coba lagi</button></p>}
 
+        {notice && (
+          <p className="pemberitahuan" role="status">
+            {notice.text}
+            {notice.trash && <button type="button" onClick={() => void undo(notice.trash!.id)}>Batalkan</button>}
+          </p>
+        )}
+
         {selected && state?.layout.persons.has(selected.id) && (
           <section className="rincian" aria-label="Anggota terpilih">
             <div>
@@ -157,7 +221,7 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
             </div>
             <div className="tombol">
               {canEdit && <button type="button" className="utama" onClick={() => setDialog({ mode: 'tambah', anchor: selected })}>Tambah keluarga</button>}
-              {canEdit && <button type="button" onClick={() => setDialog({ mode: 'ubah', person: selected })}>{selected.isPlaceholder ? 'Lengkapi' : 'Ubah'}</button>}
+              <button type="button" onClick={() => setDialog({ mode: 'profil', id: selected.id })}>Profil</button>
               <button type="button" onClick={() => { setCenterId(selected.id); show(selected.id) }}>Pusatkan</button>
             </div>
           </section>
@@ -180,11 +244,28 @@ function TreeView({ tree, reload, loadError }: { tree: Tree; reload: () => Promi
             <li key={type}><svg viewBox="0 0 36 4" aria-hidden="true"><path className={`garis ${type}`} d="M0,2H36" /></svg>{type[0]!.toUpperCase() + type.slice(1)}</li>
           ))}
         </ul>
-        {canEdit && tree.persons.length > 0 && (
-          <button type="button" onClick={() => setDialog({ mode: 'tambah', anchor: null })}>Tambah tanpa hubungan</button>
+        {canEdit && (
+          <details className="menu" onClick={(e) => { if (e.target instanceof HTMLButtonElement) e.currentTarget.open = false }}>
+            <summary>Kelola data</summary>
+            <div>
+              {tree.persons.length > 0 && <button type="button" onClick={() => setDialog({ mode: 'tambah', anchor: null })}>Tambah tanpa hubungan</button>}
+              <button type="button" onClick={() => setDialog({ mode: 'terhapus' })}>Baru dihapus</button>
+              {tree.persons.length > 0 && <button type="button" onClick={() => void backup()}>Unduh cadangan</button>}
+            </div>
+          </details>
         )}
       </footer>
-      {dialog && <PersonDialog tree={tree} target={dialog} onClose={closeDialog} onSaved={(id) => void saved(id)} />}
+      {(dialog?.mode === 'tambah' || dialog?.mode === 'ubah') && (
+        <PersonDialog tree={tree} target={dialog} onClose={closeDialog} onSaved={(id) => void saved(id)} />
+      )}
+      {dialog?.mode === 'profil' && (
+        <ProfileDialog
+          key={dialog.id} tree={tree} personId={dialog.id} onClose={() => setDialog(null)} onChanged={reload} onDeleted={deleted}
+          onOpen={(id) => { setSelectedId(id); setRevealId(id); setDialog({ mode: 'profil', id }) }}
+          onEdit={() => { const person = tree.persons.find((p) => p.id === dialog.id); if (person) setDialog({ mode: 'ubah', person }) }}
+        />
+      )}
+      {dialog?.mode === 'terhapus' && <TrashDialog treeId={tree.id} onClose={() => setDialog(null)} onRestored={(label, result) => void restored(label, result)} />}
     </>
   )
 }

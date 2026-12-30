@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versi | 0.6 (draf) |
+| Versi | 0.7 (draf) |
 | Tanggal | 28 Desember 2026 |
 | Platform | Aplikasi web, desktop dan ponsel |
 | Hosting | Frontend di GitHub Pages (`https://rikysunandi.github.io/pancakaki/`), backend di Supabase |
@@ -281,9 +281,10 @@ Hubungan disimpan terpisah dari data orang agar pernikahan lebih dari satu, anak
 
 - `PersonPrivate` dipisahkan karena RLS membatasi baris, bukan kolom. Pembaca tidak memiliki akses ke tabel ini; versi tersamarnya diberikan oleh fungsi database yang memeriksa peran.
 - `birthYear` disalin otomatis dari `birth` oleh database.
-- `Person`, `PersonPrivate`, `Union`, dan `ParentChild` juga memiliki `version`, `updatedBy`, `createdAt`, `updatedAt`, dan `deletedAt`. `version` dipakai untuk mendeteksi konflik.
+- `Person`, `PersonPrivate`, `Union`, dan `ParentChild` juga memiliki `version`, `updatedBy`, `createdAt`, dan `updatedAt`. `version` dipakai untuk mendeteksi konflik.
 - Setiap hubungan hanya boleh menghubungkan orang dari pohon yang sama.
-- `birth` berisi `{ date, precision }` dan `death` berisi `{ date, precision, place }`, dengan `precision`: `day`, `month`, `year`, `approx`, atau `unknown`.
+- Tanggal lahir dan wafat disimpan sebagai teks `YYYY`, `YYYY-MM`, atau `YYYY-MM-DD`, ditambah penanda perkiraan.
+- Anggota dan hubungan yang dihapus dipindahkan ke tabel tertutup `private.trash` selama 30 hari, bukan ditandai dengan `deletedAt`.
 - `id` memakai UUID.
 - Saudara tidak disimpan; hubungan ini dihitung dari orang tua yang sama.
 - Berkas ekspor memuat `schemaVersion` agar cadangan lama dapat dimigrasikan. Akun, undangan, dan riwayat tidak ikut diekspor.
@@ -436,6 +437,8 @@ Aplikasi tidak memakai analitik, sehingga pengukuran dilakukan lewat uji coba da
 | 4. Rilis v1 | Perbaikan aksesibilitas, kinerja, dan hasil uji coba | Seluruh kriteria P0 dan bagian 11 terpenuhi, serta target uji sebelum rilis tercapai |
 | 5. Lanjutan | Fitur P1 | Diprioritaskan dari masukan pengguna |
 
-Tahap 1 dikerjakan dalam tiga bagian: (1) database, akses, pohon, dan menambah anggota; (2) profil lengkap dan data sensitif; (3) foto.
+Tahap 1 dikerjakan dalam tiga bagian: (1) database, akses, pohon, dan menambah anggota (selesai 30 Desember 2026); (2) profil lengkap, data sensitif, hapus dan pulihkan, serta unduh cadangan; (3) foto.
+
+Masking (F-23), pemulihan data terhapus (bagian dari F-09 dan F-21), dan unduh cadangan dimajukan ke tahap 1 agar data asli dapat diisi dengan aman. Riwayat perubahan tetap di tahap 2. Impor, pengingat cadangan, dan cadangan berisi foto tetap di tahap 3; sampai saat itu cadangan berupa satu berkas `.json`.
 
 Belum ada tenggat yang ditetapkan.
